@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10261d">
+  <title>Полка: заявки</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="fonts.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main id="login" class="login" hidden>
+    <form id="login-form" class="login-box">
+      <div class="brand brand-lg"><img src="logo.svg" alt="" width="44" height="44"><span>Полка</span></div>
+      <p>Заявки вашей компании, уже разложенные по местам.</p>
+      <label>Логин<input name="login" autocomplete="username" required></label>
+      <label>Пароль<input name="password" type="password" autocomplete="current-password" required></label>
+      <p class="error" id="login-error" role="alert"></p>
+      <button class="btn btn-primary">Войти</button>
+    </form>
+  </main>
+
+  <div id="app" class="app" hidden>
+    <header class="top">
+      <div class="brand"><img src="logo.svg" alt="" width="32" height="32"><span>Полка</span></div>
+      <div class="bot" id="bot" role="status"></div>
+      <input id="search" class="search" type="search" placeholder="Найти: имя, @username, текст, №" aria-label="Поиск по заявкам">
+      <div class="seg" role="group" aria-label="Какие заявки показать">
+        <button type="button" data-view="open" aria-pressed="true">Открытые <b id="count-open"></b></button>
+        <button type="button" data-view="done" aria-pressed="false">Закрытые <b id="count-done"></b></button>
+      </div>
+      <button type="button" class="btn btn-lime" id="open-settings">Категории</button>
+      <button type="button" class="btn btn-ghost" id="logout">Выйти</button>
+    </header>
+    <p class="banner" id="banner" role="alert" hidden></p>
+    <p class="hint" id="hint" hidden></p>
+    <div class="board" id="board"></div>
+  </div>
+
+  <dialog id="card-panel" class="panel" aria-labelledby="card-title"></dialog>
+
+  <dialog id="settings" class="panel" aria-labelledby="settings-title">
+    <header class="panel-head">
+      <h2 id="settings-title">Категории</h2>
+      <button type="button" class="btn btn-quiet" data-close>Закрыть</button>
+    </header>
+    <p class="muted">Опишите обычными словами, что попадает на каждую полку. ИИ читает эти описания, когда раскладывает новые заявки. Что никуда не подошло, остаётся в «Разобрать».</p>
+    <div id="category-list"></div>
+    <h3>Новая категория</h3>
+    <form id="category-new" class="category"></form>
+  </dialog>
+
+  <p class="toast" id="toast" role="status" hidden></p>
+  <script src="app.js" type="module"></script>
+</body>
+</html>

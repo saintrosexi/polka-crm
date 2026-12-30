@@ -1,0 +1,299 @@
+{
+  "id": "polkaIntake001",
+  "name": "Полка 1: приём из Telegram",
+  "active": false,
+  "nodes": [
+    {
+      "id": "t",
+      "name": "Каждые 5 секунд",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "seconds",
+              "secondsInterval": 5
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "o",
+      "name": "Где остановились",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT CASE WHEN bot_id IS DISTINCT FROM $1 OR last_update_at < now() - interval '6 days'\n            THEN 0 ELSE last_update_id + 1 END AS \"offset\"\nFROM bot_state WHERE id = 1",
+        "options": {
+          "queryReplacement": "={{ [ $env.TELEGRAM_BOT_TOKEN.split(':')[0] ] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "polkaDb",
+          "name": "Polka DB"
+        }
+      }
+    },
+    {
+      "id": "g",
+      "name": "Забрать из Telegram",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "url": "={{ $env.TELEGRAM_API_URL }}/bot{{ $env.TELEGRAM_BOT_TOKEN }}/getUpdates",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "offset",
+              "value": "={{ $json.offset }}"
+            },
+            {
+              "name": "allowed_updates",
+              "value": "[\"message\"]"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "p",
+      "name": "Разобрать сообщения",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const res = $input.first().json;\nconst failed = res.ok !== true;\nlet error = '';\nif (failed) {\n  const status = Number(res.error?.status);\n  if (status === 401 || status === 404) error = 'неверный токен бота';\n  else if (status === 409) error = 'этим ботом уже пользуется другая программа или подключён webhook';\n  else error = 'нет связи с Telegram (' + (status || res.error?.code || 'без ответа') + ')';\n}\nconst updates = failed ? [] : res.result;\nconst requests = [];\nconst hints = [];\nfor (const { message: m } of updates) {\n  // только личные сообщения живых людей\n  if (!m || m.chat.type !== 'private' || m.from?.is_bot) continue;\n  const text = (m.text || m.caption || '').trim();\n  if (!text) {\n    hints.push({ chat_id: m.chat.id, text: 'Опишите, пожалуйста, словами, что случилось. Так мы быстрее поможем.' });\n  } else if (text.startsWith('/')) {\n    hints.push({ chat_id: m.chat.id, text: 'Здравствуйте! Напишите одним сообщением, что случилось или что нужно.' });\n  } else {\n    requests.push({\n      message_id: m.message_id, user_id: m.from.id, chat_id: m.chat.id,\n      first_name: m.from.first_name, last_name: m.from.last_name,\n      username: m.from.username, language_code: m.from.language_code,\n      text: text.slice(0, 4000),\n    });\n  }\n}\nconst bot_id = $env.TELEGRAM_BOT_TOKEN.split(':')[0];\nconst last = updates.length ? updates[updates.length - 1].update_id : 0;\nreturn [{ json: { requests: JSON.stringify(requests), hints, last, error, bot_id } }];"
+      }
+    },
+    {
+      "id": "s",
+      "name": "Сохранить заявки",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH incoming AS (\n  SELECT * FROM jsonb_to_recordset($1::jsonb) AS x(\n    message_id bigint, user_id bigint, chat_id bigint, first_name text,\n    last_name text, username text, language_code text, text text)\n), added AS (\n  INSERT INTO requests (bot_id, tg_message_id, tg_user_id, chat_id, first_name, last_name, username, language_code, body)\n  SELECT $4, message_id, user_id, chat_id, coalesce(first_name, ''), coalesce(last_name, ''), username, language_code, text\n  FROM incoming\n  ON CONFLICT (bot_id, chat_id, tg_message_id) DO NOTHING\n  RETURNING id, chat_id, body\n), state AS (\n  UPDATE bot_state SET\n    bot_id         = CASE WHEN $3 = '' THEN $4 ELSE bot_id END,\n    last_update_id = CASE WHEN $2::bigint > 0 THEN $2::bigint ELSE last_update_id END,\n    last_update_at = CASE WHEN $2::bigint > 0 THEN now() ELSE last_update_at END,\n    last_poll_at   = now(),\n    poll_error     = NULLIF($3, '')\n  WHERE id = 1\n)\nSELECT id, chat_id::text AS chat_id, body FROM added ORDER BY id",
+        "options": {
+          "queryReplacement": "={{ [ $json.requests, $json.last, $json.error, $json.bot_id ] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "polkaDb",
+          "name": "Polka DB"
+        }
+      }
+    },
+    {
+      "id": "f",
+      "name": "Есть новые заявки?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        -100
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "number",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "w",
+      "name": "Обработать заявку",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1320,
+        -100
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "polkaProcess001"
+        },
+        "workflowInputs": {
+          "mappingMode": "passthrough"
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "h",
+      "name": "Подсказки",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        120
+      ],
+      "parameters": {
+        "jsCode": "return $('Разобрать сообщения').first().json.hints.map((json) => ({ json }));"
+      }
+    },
+    {
+      "id": "r",
+      "name": "Ответить подсказкой",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        120
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.TELEGRAM_API_URL }}/bot{{ $env.TELEGRAM_BOT_TOKEN }}/sendMessage",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Каждые 5 секунд": {
+      "main": [
+        [
+          {
+            "node": "Где остановились",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Где остановились": {
+      "main": [
+        [
+          {
+            "node": "Забрать из Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Забрать из Telegram": {
+      "main": [
+        [
+          {
+            "node": "Разобрать сообщения",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Разобрать сообщения": {
+      "main": [
+        [
+          {
+            "node": "Сохранить заявки",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Сохранить заявки": {
+      "main": [
+        [
+          {
+            "node": "Есть новые заявки?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Подсказки",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Есть новые заявки?": {
+      "main": [
+        [
+          {
+            "node": "Обработать заявку",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Подсказки": {
+      "main": [
+        [
+          {
+            "node": "Ответить подсказкой",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all",
+    "executionTimeout": 120
+  },
+  "pinData": {}
+}

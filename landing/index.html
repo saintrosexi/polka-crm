@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10261d">
+  <title>Полка: заявки из Telegram, разложенные по категориям</title>
+  <meta name="description" content="Бот принимает заявки, ИИ раскладывает их по вашим категориям, CRM показывает, кто написал и что случилось. Запускается на своём компьютере одной командой.">
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/unbounded-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="fonts.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="hero">
+    <nav class="nav wrap">
+      <a class="brand" href="#"><img src="logo.svg" alt="" width="34" height="34">Полка</a>
+      <a href="#start">Как запустить</a>
+      <a href="https://github.com/saintrosexi/polka-crm">GitHub</a>
+    </nav>
+
+    <header class="wrap intro">
+      <h1>Заявки из&nbsp;Telegram, сразу по&nbsp;полкам</h1>
+      <p>Клиент пишет боту. ИИ кладёт заявку в нужную категорию. Вы видите, кто написал и что случилось. Всё работает на вашем компьютере и без оплаты.</p>
+      <div class="actions">
+        <a class="btn btn-lime" href="#start">Запустить у себя</a>
+        <a class="btn btn-ghost" href="https://github.com/saintrosexi/polka-crm">Скачать с GitHub</a>
+      </div>
+    </header>
+
+    <section class="stage wrap" aria-label="Пример: как сообщения раскладываются по полкам">
+      <div class="chat">
+        <p>Пишут боту</p>
+        <ol id="chat"></ol>
+      </div>
+      <div class="shelves" id="shelves">
+        <div class="shelf-row" data-shelf="urgent" style="--c:#ff6b73"><p>Важное</p><ul></ul></div>
+        <div class="shelf-row" data-shelf="server" style="--c:#7c9bff"><p>Сервер</p><ul></ul></div>
+        <div class="shelf-row" data-shelf="net" style="--c:#3fd4c5"><p>Интернет</p><ul></ul></div>
+        <div class="shelf-row" data-shelf="ask" style="--c:#ffc04d"><p>Вопросы</p><ul></ul></div>
+      </div>
+      <p class="stage-note">Это пример с выдуманными клиентами. <button type="button" id="pause" aria-pressed="false">Остановить</button></p>
+    </section>
+  </div>
+
+  <main>
+    <section class="wrap rules">
+      <div>
+        <h2>Категории ваши, правила обычными словами</h2>
+        <p>Добавьте полку и напишите, что на неё класть, так, как объяснили бы новому сотруднику. Что никуда не подошло, ляжет в «Разобрать», и вы переложите сами.</p>
+      </div>
+      <dl>
+        <div style="--c:#d93a44"><dt>Важное</dt><dd>Срочно: всё встало, клиент теряет деньги или очень недоволен</dd></div>
+        <div style="--c:#3a62d8"><dt>Сервер</dt><dd>Сайт или сервис не открывается, упал сервер, ошибки при работе</dd></div>
+        <div style="--c:#0c857a"><dt>Интернет</dt><dd>Плохая связь: медленно, обрывы, не работает Wi-Fi или сеть</dd></div>
+        <div style="--c:#7449cf"><dt>Ваша</dt><dd>Бронь, доставка, возврат, запись на приём или что угодно ещё</dd></div>
+      </dl>
+    </section>
+
+    <section class="wrap path">
+      <h2>Что происходит с сообщением</h2>
+      <ol>
+        <li><b>Telegram</b><span>Клиент пишет вашему боту обычным сообщением.</span></li>
+        <li><b>n8n</b><span>Каждые 5 секунд забирает новое и ведёт по сценарию. Сценарий можно открыть и поменять.</span></li>
+        <li><b>Gemini</b><span>Читает текст и ваши описания категорий, выбирает одну.</span></li>
+        <li><b>Postgres</b><span>Ваша собственная база с заявками и клиентами.</span></li>
+        <li><b>CRM</b><span>Доска под паролем: имя, @username, Telegram ID, текст и время.</span></li>
+      </ol>
+    </section>
+
+    <section class="start" id="start">
+      <div class="wrap">
+        <h2>Запуск за пять шагов</h2>
+        <ol class="steps">
+          <li>
+            <h3>Поставьте Docker</h3>
+            <p>Подойдёт бесплатный <a href="https://www.docker.com/products/docker-desktop/">Docker Desktop</a> для личного использования и небольших команд. Запустите его.</p>
+          </li>
+          <li>
+            <h3>Скачайте проект</h3>
+            <p>Выполните в терминале. Без Git можно скачать ZIP с GitHub и открыть терминал в распакованной папке.</p>
+            <div class="code"><pre><code>git clone https://github.com/saintrosexi/polka-crm.git
+cd polka-crm
+cp .env.example .env</code></pre><button type="button" class="copy">Копировать</button></div>
+          </li>
+          <li>
+            <h3>Получите два ключа</h3>
+            <p>Токен бота: напишите <a href="https://t.me/BotFather">@BotFather</a> команду <code>/newbot</code>. Ключ ИИ: создайте в <a href="https://aistudio.google.com/apikey">Google AI Studio</a>.</p>
+          </li>
+          <li>
+            <h3>Впишите их в файл .env</h3>
+            <p>Там же придумайте логин и пароль для CRM. Этот файл остаётся на вашем компьютере.</p>
+            <div class="code"><pre><code>CRM_LOGIN=admin
+CRM_PASSWORD=придумайте-пароль
+TELEGRAM_BOT_TOKEN=токен-от-BotFather
+GEMINI_API_KEY=ключ-из-AI-Studio</code></pre><button type="button" class="copy">Копировать</button></div>
+          </li>
+          <li>
+            <h3>Запустите</h3>
+            <p>Первый запуск занимает несколько минут. Потом откройте <code>http://localhost:3000</code>, войдите и напишите своему боту.</p>
+            <div class="code"><pre><code>docker compose up -d</code></pre><button type="button" class="copy">Копировать</button></div>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="wrap honest">
+      <h2>Где лежат данные</h2>
+      <ul>
+        <li><b>Заявки и клиенты</b> хранятся в базе на вашем компьютере.</li>
+        <li><b>Текст каждой заявки</b> уходит в Google Gemini, чтобы выбрать категорию. На бесплатном уровне Google может использовать его для улучшения своих продуктов. Для настоящих клиентов включите платный тариф Gemini.</li>
+        <li><b>Бот отвечает,</b> только пока компьютер включён. Сообщения, присланные, пока он был выключен, Telegram хранит до суток.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span class="brand"><img src="logo.svg" alt="" width="28" height="28">Полка</span>
+      <a href="https://github.com/saintrosexi/polka-crm">Код на GitHub</a>
+    </div>
+  </footer>
+  <script src="script.js" type="module"></script>
+</body>
+</html>
