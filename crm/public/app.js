@@ -46,9 +46,11 @@ let toastTimer;
 function toast(text) {
   const t = $('#toast');
   t.textContent = text;
-  t.hidden = false;
+  // popover держит сообщение поверх открытых панелей
+  t.hidePopover();
+  t.showPopover();
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.hidden = true; }, 3500);
+  toastTimer = setTimeout(() => t.hidePopover(), 3500);
 }
 
 async function api(path, method = 'GET', body) {
