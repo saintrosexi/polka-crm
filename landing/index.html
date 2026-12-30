@@ -45,13 +45,13 @@
       <h2 id="settings-title">Категории</h2>
       <button type="button" class="btn btn-quiet" data-close>Закрыть</button>
     </header>
-    <p class="muted">Опишите обычными словами, что попадает на каждую полку. ИИ читает эти описания, когда раскладывает новые заявки. Что никуда не подошло, остаётся в «Разобрать».</p>
+    <p class="muted">Опишите обычными словами, что попадает на каждую полку. ИИ читает эти описания, когда раскладывает новые заявки. Что никуда не подошло, остаётся в «Разобрать»: поменяли описание, нажмите там «Разложить заново».</p>
     <div id="category-list"></div>
     <h3>Новая категория</h3>
     <form id="category-new" class="category"></form>
   </dialog>
 
-  <p class="toast" id="toast" role="status" hidden></p>
+  <p class="toast" id="toast" role="status" popover="manual"></p>
   <script src="mock.js"></script><script src="app.js" type="module"></script>
 </body>
 </html>
