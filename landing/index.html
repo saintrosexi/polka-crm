@@ -3,192 +3,55 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#c5d2fa">
-  <title>Polka: заявки из Telegram по полкам</title>
-  <meta name="description" content="Клиент пишет боту в Telegram, ИИ кладёт заявку в нужную категорию, вы видите её на доске. Открытый код, запускается на своём компьютере одной командой.">
-  <meta property="og:title" content="Polka: заявки по полкам">
-  <meta property="og:description" content="Клиент пишет боту в Telegram, ИИ кладёт заявку в нужную категорию. Запускается на своём компьютере одной командой.">
-  <meta property="og:type" content="website">
-  <meta property="og:locale" content="ru_RU">
+  <meta name="theme-color" content="#17204a">
+  <title>Polka: заявки</title>
   <link rel="icon" href="logo.svg" type="image/svg+xml">
-  <link rel="preload" href="fonts/sofia-sans-extra-condensed-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="fonts/onest-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="fonts.css">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <a class="skip" href="#start">Сразу к запуску</a>
-  <header class="wall">
-    <nav class="wrap nav" aria-label="Разделы">
-      <a class="brand" href="#top" id="top"><img src="logo.svg" alt="" width="36" height="36">Polka</a>
-      <a href="#start">Как запустить</a>
-      <a href="https://github.com/saintrosexi/polka-crm">Код на GitHub</a>
-    </nav>
-    <h1 class="wrap"><span>Заявки </span><span>по полкам</span></h1>
-    <div class="plank plank-title"></div>
-
-    <div class="wrap pitch">
-      <div>
-        <p class="lead">Клиент пишет боту в Telegram. ИИ читает и сам кладёт заявку в нужную категорию. Вы видите, кто написал и что случилось.</p>
-        <a class="btn" href="#start">Запустить у себя</a>
-      </div>
-      <form id="try">
-        <label for="message">Попробуйте написать как клиент</label>
-        <div class="field">
-          <input id="message" name="message" maxlength="90" autocomplete="off" placeholder="У нас не открывается сайт">
-          <button class="btn btn-send">Отправить</button>
-        </div>
-        <p class="result" id="result" aria-live="polite">Например: <button type="button">всё встало, теряем клиентов</button> или <button type="button">сколько стоит настройка?</button></p>
-      </form>
-    </div>
-
-    <div class="wrap rack" id="rack">
-      <section class="bay" data-shelf="urgent" style="--c:#d93a22">
-        <ul>
-          <li class="box"><p><b>Дана</b>Касса не пробивает чеки, очередь стоит!</p></li>
-          <li class="box"><p><b>Сергей</b>Срочно, всё упало перед сдачей отчёта</p></li>
-        </ul>
-        <h2>Важное</h2>
-      </section>
-      <section class="bay" data-shelf="server" style="--c:#2140b8">
-        <ul>
-          <li class="box"><p><b>Айдар</b>С утра на сайте ошибка 500</p></li>
-          <li class="box"><p><b>Тимур</b>Не можем зайти в 1С</p></li>
-          <li class="box"><p><b>Мадина</b>Почта не отправляется, пишет «сервер недоступен»</p></li>
-        </ul>
-        <h2>Сервер</h2>
-      </section>
-      <section class="bay" data-shelf="net" style="--c:#14694a">
-        <ul>
-          <li class="box"><p><b>Марина</b>Интернет в офисе еле грузит</p></li>
-          <li class="box"><p><b>Алина</b>Wi-Fi в переговорке отваливается каждые пять минут</p></li>
-        </ul>
-        <h2>Интернет</h2>
-      </section>
-      <section class="bay" data-shelf="ask" style="--c:#f4b52e;--t:#17204a">
-        <ul>
-          <li class="box"><p><b>Олег</b>Сколько стоит подключить ещё пять мест?</p></li>
-          <li class="box"><p><b>Руслан</b>Когда сможете приехать?</p></li>
-        </ul>
-        <h2>Вопросы</h2>
-      </section>
-      <section class="bay bay-rest" data-shelf="rest" style="--c:#5b6491">
-        <ul>
-          <li class="box"><p><b>Инна</b>Добрый день, это снова я</p></li>
-        </ul>
-        <h2>Разобрать</h2>
-        <p class="bay-note">Сюда ложится то, что не подошло ни к одной полке. Переложите сами.</p>
-      </section>
-    </div>
-  </header>
-
-  <main>
-    <section class="wrap own">
-      <div class="own-text">
-        <h2>Полки подписываете вы</h2>
-        <p>Назовите категорию и напишите, что на неё класть, как объяснили бы новому сотруднику. ИИ читает эти пояснения перед каждой заявкой.</p>
-      </div>
-      <dl class="rules">
-        <div class="rule" style="--c:#d93a22"><dt>Бронь</dt><dd>Хотят столик, перенести или отменить бронь</dd></div>
-        <div class="rule" style="--c:#14694a"><dt>Гарантия</dt><dd>Сломалось после ремонта, просят переделать бесплатно</dd></div>
-        <div class="rule" style="--c:#2140b8"><dt>Оплата</dt><dd>Не проходит платёж, списали дважды, нужен чек</dd></div>
-      </dl>
-    </section>
-
-    <section class="wrap card-section">
-      <figure class="ticket" aria-label="Пример заявки в CRM">
-        <div class="ticket-head"><b>Заявка №24</b><time>сегодня, 14:05</time></div>
-        <blockquote>Второй день не проходит оплата картой на сайте, клиенты жалуются</blockquote>
-        <dl>
-          <div><dt>Клиент</dt><dd>Айдар Сейтов</dd></div>
-          <div><dt>Username</dt><dd>@primer_aidar</dd></div>
-          <div><dt>Telegram ID</dt><dd>501001</dd></div>
-          <div><dt>Полка</dt><dd class="on-shelf">Оплата</dd></div>
-        </dl>
-      </figure>
-      <div>
-        <h2>Сразу видно, кто написал</h2>
-        <p>Имя, @username и ID приходят из Telegram вместе с текстом. Ошибся ИИ? Перетащите заявку на другую полку. Решили? Закройте.</p>
-        <p>Доска под вашим логином и паролем, база у каждой компании своя.</p>
-      </div>
-    </section>
-
-    <section class="start" id="start">
-      <div class="wrap">
-        <div class="start-head">
-          <h2>Запуск на своём компьютере</h2>
-          <p class="start-lead">Нужны компьютер, Telegram и аккаунт Google. Карта не понадобится.</p>
-        </div>
-        <ol>
-          <li>
-            <h3>Поставьте Docker Desktop</h3>
-            <p>Скачайте его с <a href="https://www.docker.com/products/docker-desktop/">docker.com</a> и откройте. Он бесплатный для себя и небольших компаний.</p>
-          </li>
-          <li>
-            <h3>Получите два ключа</h3>
-            <p>Токен бота даёт <a href="https://t.me/BotFather">@BotFather</a> в ответ на команду <code>/newbot</code>. Бесплатный ключ ИИ создаётся в <a href="https://aistudio.google.com/apikey">Google AI Studio</a>.</p>
-          </li>
-          <li>
-            <h3>Скачайте и запустите</h3>
-            <p>Откройте «Терминал» и вставьте три строки. Скрипт спросит логин, пароль и оба ключа, проверит их и откроет доску.</p>
-            <div class="code">
-              <pre tabindex="0"><code>git clone https://github.com/saintrosexi/polka-crm.git
-cd polka-crm
-./start.sh</code></pre>
-              <button type="button" class="copy">Скопировать</button>
-            </div>
-            <details>
-              <summary>Если у вас Windows</summary>
-              <p>В PowerShell создайте файл с ключами, впишите в него свои значения и сохраните.</p>
-              <div class="code">
-                <pre tabindex="0"><code>git clone https://github.com/saintrosexi/polka-crm.git
-cd polka-crm
-copy .env.example .env
-notepad .env</code></pre>
-                <button type="button" class="copy">Скопировать</button>
-              </div>
-              <p>Потом запустите. Доска откроется по адресу <code>localhost:3000</code>.</p>
-              <div class="code">
-                <pre tabindex="0"><code>docker compose up -d</code></pre>
-                <button type="button" class="copy">Скопировать</button>
-              </div>
-            </details>
-          </li>
-          <li>
-            <h3>Напишите своему боту</h3>
-            <p>Через несколько секунд заявка сама встанет на полку.</p>
-          </li>
-        </ol>
-      </div>
-    </section>
-
-    <section class="wrap inside">
-      <div>
-        <h2>Что внутри</h2>
-        <dl>
-          <div><dt>n8n</dt><dd>Каждые пять секунд забирает сообщения и ведёт их по сценарию. Его можно открыть и поменять мышкой.</dd></div>
-          <div><dt>Gemini</dt><dd>Выбирает категорию. Если не ответил, бот попробует ещё раз, заявка не потеряется.</dd></div>
-          <div><dt>Postgres</dt><dd>Хранит заявки и клиентов.</dd></div>
-          <div><dt>Docker</dt><dd>Поднимает всё это вместе.</dd></div>
-        </dl>
-      </div>
-      <div>
-        <h2>Где ваши данные</h2>
-        <p>База и ключи лежат на вашем компьютере.</p>
-        <p>Текст заявки уходит в Google Gemini, чтобы выбрать категорию. На бесплатном уровне Google может использовать его для улучшения своих продуктов, поэтому для настоящих клиентов включите платный.</p>
-        <p>Бот работает, пока включён компьютер. Пропущенные сообщения Telegram хранит сутки, потом они пропадут.</p>
-      </div>
-    </section>
+  <main id="login" class="login" hidden>
+    <form id="login-form" class="login-box">
+      <div class="brand brand-lg"><img src="logo.svg" alt="" width="52" height="52"><span>Polka</span></div>
+      <p>Заявки вашей компании, уже разложенные по местам.</p>
+      <label>Логин<input name="login" autocomplete="username" required></label>
+      <label>Пароль<input name="password" type="password" autocomplete="current-password" required></label>
+      <p class="error" id="login-error" role="alert"></p>
+      <button class="btn btn-primary">Войти</button>
+    </form>
   </main>
 
-  <footer>
-    <p class="wrap sign" aria-hidden="true">Polka</p>
-    <div class="plank"></div>
-    <nav class="wrap" aria-label="Ссылки внизу">
-      <a href="#start">Как запустить</a>
-      <a href="https://github.com/saintrosexi/polka-crm">Код на GitHub</a>
-    </nav>
-  </footer>
-  <script src="script.js" type="module"></script>
+  <div id="app" class="app" hidden>
+    <header class="top">
+      <div class="brand"><img src="logo.svg" alt="" width="32" height="32"><span>Polka</span></div>
+      <div class="bot" id="bot" role="status"></div>
+      <input id="search" class="search" type="search" placeholder="Найти: имя, @username, текст, №" aria-label="Поиск по заявкам">
+      <div class="seg" role="group" aria-label="Какие заявки показать">
+        <button type="button" data-view="open" aria-pressed="true">Открытые <b id="count-open"></b></button>
+        <button type="button" data-view="done" aria-pressed="false">Закрытые <b id="count-done"></b></button>
+      </div>
+      <button type="button" class="btn btn-accent" id="open-settings">Категории</button>
+      <button type="button" class="btn btn-ghost" id="logout">Выйти</button>
+    </header>
+    <p class="banner" id="banner" role="alert" hidden></p>
+    <p class="hint" id="hint" hidden></p>
+    <div class="board" id="board"></div>
+  </div>
+
+  <dialog id="card-panel" class="panel" aria-labelledby="card-title"></dialog>
+
+  <dialog id="settings" class="panel" aria-labelledby="settings-title">
+    <header class="panel-head">
+      <h2 id="settings-title">Категории</h2>
+      <button type="button" class="btn btn-quiet" data-close>Закрыть</button>
+    </header>
+    <p class="muted">Опишите обычными словами, что попадает на каждую полку. ИИ читает эти описания, когда раскладывает новые заявки. Что никуда не подошло, остаётся в «Разобрать».</p>
+    <div id="category-list"></div>
+    <h3>Новая категория</h3>
+    <form id="category-new" class="category"></form>
+  </dialog>
+
+  <p class="toast" id="toast" role="status" hidden></p>
+  <script src="mock.js"></script><script src="app.js" type="module"></script>
 </body>
 </html>
