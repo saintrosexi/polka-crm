@@ -100,7 +100,7 @@
       ],
       "parameters": {
         "operation": "executeQuery",
-        "query": "WITH incoming AS (\n  SELECT * FROM jsonb_to_recordset($1::jsonb) AS x(\n    message_id bigint, user_id bigint, chat_id bigint, first_name text,\n    last_name text, username text, language_code text, text text)\n), added AS (\n  INSERT INTO requests (bot_id, tg_message_id, tg_user_id, chat_id, first_name, last_name, username, language_code, body)\n  SELECT $4, message_id, user_id, chat_id, coalesce(first_name, ''), coalesce(last_name, ''), username, language_code, text\n  FROM incoming\n  ON CONFLICT (bot_id, chat_id, tg_message_id) DO NOTHING\n  RETURNING id, chat_id, body\n), state AS (\n  UPDATE bot_state SET\n    bot_id         = CASE WHEN $3 = '' THEN $4 ELSE bot_id END,\n    last_update_id = CASE WHEN $2::bigint > 0 THEN $2::bigint ELSE last_update_id END,\n    last_update_at = CASE WHEN $2::bigint > 0 THEN now() ELSE last_update_at END,\n    last_poll_at   = now(),\n    poll_error     = NULLIF($3, '')\n  WHERE id = 1\n)\nSELECT id, chat_id::text AS chat_id, body FROM added ORDER BY id",
+        "query": "WITH incoming AS (\n  SELECT * FROM jsonb_to_recordset($1::jsonb) AS x(\n    message_id bigint, user_id bigint, chat_id bigint, first_name text,\n    last_name text, username text, language_code text, text text)\n), added AS (\n  INSERT INTO requests (bot_id, tg_message_id, tg_user_id, chat_id, first_name, last_name, username, language_code, body)\n  SELECT $4, message_id, user_id, chat_id, coalesce(first_name, ''), coalesce(last_name, ''), username, language_code, text\n  FROM incoming\n  ON CONFLICT (bot_id, chat_id, tg_message_id) DO NOTHING\n  RETURNING id, chat_id\n), state AS (\n  -- у нового бота своя нумерация сообщений, поэтому при смене токена счёт начинается с нуля\n  UPDATE bot_state SET\n    bot_id         = CASE WHEN $3 = '' THEN $4 ELSE bot_id END,\n    last_update_id = CASE WHEN $2::bigint > 0 THEN $2::bigint\n                          WHEN $3 = '' AND bot_id IS DISTINCT FROM $4 THEN 0\n                          ELSE last_update_id END,\n    last_update_at = CASE WHEN $2::bigint > 0 THEN now() ELSE last_update_at END,\n    last_poll_at   = now(),\n    poll_error     = NULLIF($3, '')\n  WHERE id = 1\n)\nSELECT id, chat_id::text AS chat_id FROM added ORDER BY id",
         "options": {
           "queryReplacement": "={{ [ $json.requests, $json.last, $json.error, $json.bot_id ] }}"
         }
@@ -110,16 +110,17 @@
           "id": "polkaDb",
           "name": "Polka DB"
         }
-      }
+      },
+      "alwaysOutputData": true
     },
     {
       "id": "f",
-      "name": "Есть новые заявки?",
+      "name": "Есть что сортировать?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1100,
-        -100
+        1320,
+        120
       ],
       "parameters": {
         "conditions": {
@@ -148,12 +149,12 @@
     },
     {
       "id": "w",
-      "name": "Обработать заявку",
+      "name": "Отправить в сортировку",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1320,
-        -100
+        1540,
+        120
       ],
       "parameters": {
         "workflowId": {
@@ -166,31 +167,31 @@
         },
         "mode": "each",
         "options": {
-          "waitForSubWorkflow": true
+          "waitForSubWorkflow": false
         }
       }
     },
     {
       "id": "h",
-      "name": "Подсказки",
+      "name": "Ответы клиентам",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
         1100,
-        120
+        -120
       ],
       "parameters": {
-        "jsCode": "return $('Разобрать сообщения').first().json.hints.map((json) => ({ json }));"
+        "jsCode": "const accepted = $input.all().filter((i) => i.json.id)\n  .map(({ json }) => ({ json: { chat_id: json.chat_id, text: `Приняли вашу заявку №${json.id}. Скоро ответим.` } }));\nconst hints = $('Разобрать сообщения').first().json.hints.map((json) => ({ json }));\nreturn [...accepted, ...hints];"
       }
     },
     {
       "id": "r",
-      "name": "Ответить подсказкой",
+      "name": "Отправить в Telegram",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
         1320,
-        120
+        -120
       ],
       "parameters": {
         "method": "POST",
@@ -203,6 +204,28 @@
         }
       },
       "onError": "continueRegularOutput"
+    },
+    {
+      "id": "q",
+      "name": "Взять в сортировку",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1100,
+        120
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- Новые заявки и те, на которых ИИ не ответил. Повтор через 1,5, 3, 6, 12, 15 минут, всего до 8 раз.\nUPDATE requests SET\n  attempts    = attempts + 1,\n  next_try_at = now() + least(90 * 2 ^ attempts, 900) * interval '1 second'\nWHERE id IN (\n  SELECT id FROM requests\n  WHERE status = 'open' AND category_id IS NULL\n    AND (sorted_by IS NULL OR sorted_by = 'error')\n    AND attempts < 8 AND next_try_at <= now()\n  ORDER BY attempts, id LIMIT 3\n  FOR UPDATE SKIP LOCKED\n)\nRETURNING id, body",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "polkaDb",
+          "name": "Polka DB"
+        }
+      },
+      "executeOnce": true
     }
   ],
   "connections": {
@@ -254,34 +277,45 @@
       "main": [
         [
           {
-            "node": "Есть новые заявки?",
+            "node": "Ответы клиентам",
             "type": "main",
             "index": 0
           },
           {
-            "node": "Подсказки",
+            "node": "Взять в сортировку",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Есть новые заявки?": {
+    "Ответы клиентам": {
       "main": [
         [
           {
-            "node": "Обработать заявку",
+            "node": "Отправить в Telegram",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Подсказки": {
+    "Взять в сортировку": {
       "main": [
         [
           {
-            "node": "Ответить подсказкой",
+            "node": "Есть что сортировать?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Есть что сортировать?": {
+      "main": [
+        [
+          {
+            "node": "Отправить в сортировку",
             "type": "main",
             "index": 0
           }

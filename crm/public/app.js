@@ -8,6 +8,8 @@ let openId = null;
 let timer;
 let known = null; // номера заявок, которые уже показывали
 let seq = 0;
+let drawn = ''; // что сейчас на доске, чтобы не перерисовывать зря
+let dragging = false;
 
 // --- мелочи --------------------------------------------------------------
 function el(tag, props = {}, ...children) {
@@ -35,8 +37,8 @@ function ago(iso) {
   if (min < 1440) return `${Math.floor(min / 60)} ч назад`;
   return new Date(iso).toLocaleDateString('ru', { day: 'numeric', month: 'short' });
 }
-// заявка «сортируется», пока ИИ не ответил (не дольше минуты)
-const isSorting = (r) => !r.sorted_by && r.status === 'open' && Date.now() - new Date(r.created_at) < 60000;
+// заявка «сортируется», пока ИИ не ответил (показываем не дольше минуты)
+const isSorting = (r) => !r.sorted_by && r.status === 'open' && Date.now() - new Date(r.updated_at) < 60000;
 
 let toastTimer;
 function toast(text) {
@@ -66,6 +68,7 @@ function showLogin() {
   clearTimeout(timer);
   for (const d of document.querySelectorAll('dialog[open]')) d.close();
   known = null;
+  drawn = '';
   $('#app').hidden = true;
   $('#login').hidden = false;
 }
@@ -75,7 +78,7 @@ async function refresh() {
   const mine = ++seq;
   try {
     const next = await api(`/api/board?status=${view}`);
-    if (mine !== seq) return;
+    if (mine !== seq || dragging) return;
     data = next;
     $('#login').hidden = true;
     $('#app').hidden = false;
@@ -103,7 +106,7 @@ function render() {
   const problem = bot.poll_error
     ? `Бот не может забрать сообщения: ${bot.poll_error}. Проверьте TELEGRAM_BOT_TOKEN в .env.`
     : bot.ai_error
-      ? `Новые заявки ждут в «Разобрать». ${bot.ai_error}`
+      ? `${bot.ai_error} Заявки ждут в «Разобрать», бот сам попробует ещё раз.`
       : bot.seen && !bot.alive
         ? 'Бот давно не проверял сообщения. Посмотрите: docker compose logs n8n'
         : '';
@@ -114,7 +117,12 @@ function render() {
   hint.hidden = !(view === 'open' && counts.open === 0 && counts.done === 0);
   hint.textContent = 'Напишите вашему боту в Telegram, например: «у нас не открывается сайт». Заявка появится здесь и сама встанет на нужную полку.';
 
-  renderBoard(categories, requests);
+  // минута в ключе обновляет «5 мин назад»
+  const key = JSON.stringify([categories, requests, view, query, Math.floor(Date.now() / 60000)]);
+  if (key !== drawn) {
+    drawn = key;
+    renderBoard(categories, requests);
+  }
   if (openId !== null) syncCardPanel();
 }
 
@@ -139,7 +147,8 @@ function renderBoard(categories, requests) {
       !list.length && el('p', { class: 'empty' }, query ? 'Ничего не нашлось' : col.id === null ? 'Всё разложено' : 'Пока пусто'),
     );
     const node = el('section', { class: 'column', vars: { '--c': colorVar(col.color) }, 'aria-label': col.name },
-      el('header', {}, el('h2', { title: col.description || '' }, col.name), el('span', { class: 'n' }, String(list.length))),
+      el('header', {}, el('h2', { title: col.description || '' }, col.name), el('span', { class: 'n' }, String(list.length)),
+        col.id === null && view === 'open' && !query && list.some((r) => !isSorting(r)) && el('button', { type: 'button', class: 'resort', onclick: resort }, 'Разложить заново')),
       el('div', { class: 'shelf' }),
       stack,
     );
@@ -150,6 +159,7 @@ function renderBoard(categories, requests) {
       e.preventDefault();
       node.classList.remove('over');
       const id = Number(e.dataTransfer.getData('text/polka'));
+      dragging = false;
       if (id) move(id, col.id);
     });
     return node;
@@ -176,7 +186,8 @@ function renderBoard(categories, requests) {
 
 function cardNode(r, col) {
   const fresh = view === 'open' && known !== null && !known.has(r.id);
-  const node = el('button', { type: 'button', class: fresh ? 'card fresh' : 'card', draggable: view === 'open', onclick: () => openCard(r.id) },
+  // div, а не button: кнопки не перетаскиваются в Firefox
+  const node = el('div', { role: 'button', tabIndex: 0, class: fresh ? 'card fresh' : 'card', draggable: view === 'open', onclick: () => openCard(r.id) },
     el('span', { class: 'meta' }, el('span', {}, `№${r.id}`), el('time', { dateTime: r.created_at, title: fullTime(r.created_at) }, ago(r.created_at))),
     isSorting(r) && el('span', { class: 'sorting' }, el('i'), 'ИИ сортирует'),
     el('span', { class: 'text' }, r.body),
@@ -188,8 +199,18 @@ function cardNode(r, col) {
   );
   node.dataset.id = String(r.id);
   node.style.setProperty('--c', colorVar(col.color));
-  node.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/polka', String(r.id)); node.classList.add('dragging'); clearTimeout(timer); });
-  node.addEventListener('dragend', () => { node.classList.remove('dragging'); refresh(); });
+  node.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCard(r.id); }
+  });
+  // пока карточку несут, доска не перерисовывается, иначе перенос оборвётся
+  node.addEventListener('dragstart', (e) => {
+    dragging = true;
+    clearTimeout(timer);
+    e.dataTransfer.setData('text/polka', String(r.id));
+    e.dataTransfer.effectAllowed = 'move';
+    node.classList.add('dragging');
+  });
+  node.addEventListener('dragend', () => { dragging = false; node.classList.remove('dragging'); refresh(); });
   return node;
 }
 
@@ -197,6 +218,15 @@ async function change(id, patch, message) {
   try {
     await api(`/api/requests/${id}`, 'PATCH', patch);
     if (message) toast(message);
+  } catch (e) {
+    toast(e.message);
+  }
+  await refresh();
+}
+async function resort() {
+  try {
+    const { count } = await api('/api/resort', 'POST', {});
+    toast(`Отправлено ИИ на разбор: ${count}`);
   } catch (e) {
     toast(e.message);
   }
@@ -265,13 +295,13 @@ function categoryForm(form, category) {
   const swatches = el('div', { class: 'swatches', role: 'radiogroup', 'aria-label': 'Цвет полки' }, ...Object.entries(COLORS).map(([value, label]) =>
     el('input', { type: 'radio', name: `color-${uid}`, value, checked: value === c.color, title: label, 'aria-label': label, vars: { '--c': colorVar(value) } })));
 
-  async function send(path, method, body, message) {
+  async function send(path, method, body, message, then) {
     error.textContent = '';
     try {
       await api(path, method, body);
       toast(message);
       await refresh();
-      renderSettings();
+      then?.();
     } catch (e) {
       error.textContent = e.message;
     }
@@ -286,15 +316,20 @@ function categoryForm(form, category) {
         remove.textContent = 'Точно? Заявки уйдут в «Разобрать»';
         return;
       }
-      send(`/api/categories/${c.id}`, 'DELETE', {}, 'Категория удалена');
+      send(`/api/categories/${c.id}`, 'DELETE', {}, 'Категория удалена', () => form.remove());
     } }, 'Удалить');
   }
 
   form.onsubmit = (e) => {
     e.preventDefault();
     const body = { name: name.value, description: description.value, color: form.querySelector(`[name="color-${uid}"]:checked`)?.value };
-    send(isNew ? '/api/categories' : `/api/categories/${c.id}`, isNew ? 'POST' : 'PATCH', body, isNew ? 'Полка добавлена' : 'Сохранено');
+    send(isNew ? '/api/categories' : `/api/categories/${c.id}`, isNew ? 'POST' : 'PATCH', body, isNew ? 'Категория добавлена' : 'Сохранено', isNew ? () => {
+      const shown = new Set([...$('#category-list').children].map((f) => f.dataset.id));
+      for (const x of data.categories) if (!shown.has(String(x.id))) $('#category-list').append(categoryForm(el('form', { class: 'category' }), x));
+      categoryForm(form);
+    } : undefined);
   };
+  form.dataset.id = uid;
   form.replaceChildren(name, description, swatches, el('div', { class: 'row' }, error, remove, el('button', { class: isNew ? 'btn btn-primary' : 'btn' }, isNew ? 'Добавить' : 'Сохранить')));
   return form;
 }

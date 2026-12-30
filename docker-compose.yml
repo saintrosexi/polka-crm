@@ -51,6 +51,8 @@ services:
       N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
       # Без этого n8n 3.x не даёт загрузить доступ к базе до первого запуска
       N8N_ENV_FEAT_ENCRYPTION_KEY_ROTATION: "false"
+      # n8n открыт только на этом компьютере по http; иначе Safari не пускает в редактор
+      N8N_SECURE_COOKIE: "false"
       N8N_LISTEN_ADDRESS: 0.0.0.0
       N8N_DIAGNOSTICS_ENABLED: "false"
       N8N_PERSONALIZATION_ENABLED: "false"

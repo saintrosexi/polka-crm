@@ -22,6 +22,9 @@ CREATE TABLE requests (
   -- NULL: ещё сортируется, 'ai', 'manual', 'error': ИИ не ответил
   sorted_by     text,
   status        text NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'done')),
+  -- очередь к ИИ: сколько раз пробовали и когда можно снова
+  attempts      integer NOT NULL DEFAULT 0,
+  next_try_at   timestamptz NOT NULL DEFAULT now(),
   created_at    timestamptz NOT NULL DEFAULT now(),
   updated_at    timestamptz NOT NULL DEFAULT now(),
   UNIQUE (bot_id, chat_id, tg_message_id)

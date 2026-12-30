@@ -1,5 +1,6 @@
 # Проверка без настоящих ключей: вместо Telegram и Gemini поднимается заглушка fake.js.
 # docker compose -p polka-test --env-file test/test.env -f docker-compose.yml -f test/compose.test.yml up -d --build
+# Потом: node test/check.mjs
 # Сообщение от клиента: curl -XPOST 127.0.0.1:8099/push -d '{"who":0,"text":"не открывается сайт"}'
 services:
   fake:

@@ -120,7 +120,7 @@ async function board(status) {
     pool.query('SELECT id, name, description, color FROM categories ORDER BY id'),
     pool.query(
       `SELECT r.id, r.tg_user_id::text AS tg_id, r.first_name, r.last_name, r.username, r.language_code,
-              r.body, r.category_id, r.sorted_by, r.status, r.created_at,
+              r.body, r.category_id, r.sorted_by, r.status, r.created_at, r.updated_at,
               (SELECT count(*)::int FROM requests x WHERE x.tg_user_id = r.tg_user_id) AS from_client
          FROM requests r WHERE r.status = $1 ORDER BY r.id DESC LIMIT 300`,
       [status],
@@ -191,6 +191,16 @@ async function api(req, res, url) {
     const { rowCount } = await pool.query(`UPDATE requests SET ${sets.join(', ')}, updated_at = now() WHERE id = $1`, values);
     if (!rowCount) throw new HttpError(404, 'Заявка не найдена');
     return json(res, 200, { ok: true });
+  }
+
+  if (req.method === 'POST' && pathname === '/api/resort') {
+    await readJson(req);
+    // всё из «Разобрать» снова встаёт в очередь к ИИ, n8n заберёт её за несколько секунд
+    const { rowCount } = await pool.query(
+      `UPDATE requests SET sorted_by = NULL, attempts = 0, next_try_at = now(), updated_at = now()
+        WHERE status = 'open' AND category_id IS NULL`,
+    );
+    return json(res, 200, { count: rowCount });
   }
 
   if (req.method === 'POST' && pathname === '/api/categories') {
