@@ -24,10 +24,12 @@ function el(tag, props = {}, ...children) {
   node.append(...children.filter((c) => c !== null && c !== false && c !== undefined));
   return node;
 }
+// на янтарном белый текст не читается
+const textOn = (name) => (name === 'amber' ? 'var(--ink)' : '#fff');
 const colorVar = (name) => `var(--${name in COLORS ? name : 'slate'})`;
 const fullName = (r) => [r.first_name, r.last_name].filter(Boolean).join(' ') || 'Без имени';
 const initials = (r) => ([r.first_name, r.last_name].filter(Boolean).map((s) => [...s][0]).join('') || '?').toUpperCase();
-const AVATARS = ['#2f6f57', '#3a62d8', '#8a4fbf', '#b5495b', '#8a6414', '#0f7285'];
+const AVATARS = ['#14694a', '#2140b8', '#7040c4', '#bf2f70', '#8a5a00', '#0b7583'];
 const avatar = (r) => el('span', { class: 'avatar', 'aria-hidden': 'true', vars: { '--a': AVATARS[Number(BigInt(r.tg_id) % BigInt(AVATARS.length))] } }, initials(r));
 const fullTime = (iso) => new Date(iso).toLocaleString('ru', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 function ago(iso) {
@@ -146,7 +148,7 @@ function renderBoard(categories, requests) {
       ...list.map((r) => cardNode(r, col)),
       !list.length && el('p', { class: 'empty' }, query ? 'Ничего не нашлось' : col.id === null ? 'Всё разложено' : 'Пока пусто'),
     );
-    const node = el('section', { class: 'column', vars: { '--c': colorVar(col.color) }, 'aria-label': col.name },
+    const node = el('section', { class: 'column', vars: { '--c': colorVar(col.color), '--t': textOn(col.color) }, 'aria-label': col.name },
       el('header', {}, el('h2', { title: col.description || '' }, col.name), el('span', { class: 'n' }, String(list.length)),
         col.id === null && view === 'open' && !query && list.some((r) => !isSorting(r)) && el('button', { type: 'button', class: 'resort', onclick: resort }, 'Разложить заново')),
       el('div', { class: 'shelf' }),

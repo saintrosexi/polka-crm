@@ -1,4 +1,4 @@
-// CRM «Полка»: вход по паролю, доска заявок, настройка категорий.
+// CRM Polka: вход по паролю, доска заявок, настройка категорий.
 import { createServer } from 'node:http';
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { readFile, readdir } from 'node:fs/promises';
@@ -244,5 +244,5 @@ const server = createServer(async (req, res) => {
 
 await loadStatic();
 await loadSecret();
-server.listen(Number(PORT), () => console.log(`CRM «Полка»: порт ${PORT}`));
+server.listen(Number(PORT), () => console.log(`CRM Polka: порт ${PORT}`));
 process.on('SIGTERM', () => process.exit(0));

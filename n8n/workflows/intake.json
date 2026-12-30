@@ -1,6 +1,6 @@
 {
   "id": "polkaIntake001",
-  "name": "Полка 1: приём из Telegram",
+  "name": "Polka 1: приём из Telegram",
   "active": false,
   "nodes": [
     {
