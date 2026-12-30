@@ -19,7 +19,7 @@ main h2 { font: 850 clamp(2.9rem, 6vw, 4.9rem)/.92 var(--display); letter-spacin
 main p { max-width: 58ch; }
 
 /* доска: верхняя грань и слоёный торец фанеры */
-.plank, .bay::after, h1 span::after {
+.plank, .bay::after, .rule::after, h1 span::after {
   content: ""; display: block; height: 24px;
   background: linear-gradient(#f6dfb3 0 5px, #b98a49 5px 6px, #e9c68f 6px 10px, #c99b5a 10px 12px, #e9c68f 12px 16px, #c99b5a 16px 18px, #e2bb80 18px 23px, #a97a3c 23px);
   box-shadow: 0 9px 0 var(--wall-2);
@@ -36,7 +36,7 @@ main p { max-width: 58ch; }
 .brand { display: inline-flex; align-items: center; gap: 11px; font: 850 31px/1 var(--display); text-decoration: none; }
 .nav .brand { margin-right: auto; }
 /* у шрифта под базовой линией остаётся .2em: убираем, и буквы встают на доску */
-h1 { font: 850 min(207px, (100vw - var(--gutter)) / 5.78)/1 var(--display); letter-spacing: -.004em; margin-bottom: -.2em; white-space: nowrap; }
+h1 { font: 850 min(210px, (100vw - var(--gutter)) / 5.7)/1 var(--display); letter-spacing: -.004em; margin-bottom: -.2em; white-space: nowrap; }
 h1 span::after { display: none; }
 
 .pitch { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 32px 72px; align-items: start; padding-block: 52px 60px; }
@@ -66,26 +66,29 @@ form label { display: block; font-weight: 600; margin-bottom: 10px; }
 .box p { position: relative; background: #fff; color: var(--ink); font-size: 13px; line-height: 1.32; padding: 7px 9px 8px; border-radius: 2px; overflow-wrap: anywhere; }
 .box b { display: block; font-weight: 600; }
 @keyframes drop {
-  0% { transform: translateY(-150px) rotate(-3deg); opacity: 0; animation-timing-function: cubic-bezier(.55, 0, .9, .5); }
-  30% { opacity: 1; }
+  0% { transform: translateY(-64px) rotate(-3deg); opacity: 0; animation-timing-function: cubic-bezier(.55, 0, .9, .5); }
+  22% { opacity: 1; }
   58% { transform: none; animation-timing-function: ease-out; }
   70% { transform: scale(1.03, .95); }
   84% { transform: translateY(-4px) scale(.995, 1.01); }
   100% { transform: none; opacity: 1; }
 }
 /* ценник на торце доски */
-.bay h2 { position: absolute; left: 14px; bottom: -13px; z-index: 1; background: #fff; border-left: 8px solid var(--c); font: 800 25px/1 var(--display); letter-spacing: .005em; padding: 7px 14px 8px 11px; border-radius: 2px; transition: background .3s; }
-.bay.hit h2 { background: var(--mustard); }
+.bay h2 { position: absolute; left: 14px; bottom: -13px; z-index: 1; background: var(--c); color: var(--t, #fff); font: 800 26px/1 var(--display); letter-spacing: .01em; padding: 7px 14px 9px; border-radius: 2px; transform-origin: 50% 0; }
+/* ценник качнулся: сюда легла новая заявка */
+.bay.hit h2 { animation: swing .9s .3s var(--out) both; }
+@keyframes swing { 0% { rotate: 0deg; } 20% { rotate: 7deg; } 45% { rotate: -5deg; } 70% { rotate: 2deg; } 100% { rotate: 0deg; } }
 .bay-rest { grid-column: 1 / -1; }
 .bay-note { position: absolute; right: 14px; bottom: 44px; max-width: 34ch; font-size: 15px; line-height: 1.4; color: var(--ink-2); }
 
 /* свои категории: ценники крупно */
 .own { padding-block: clamp(80px, 10vw, 136px); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 48px 72px; align-items: center; }
 .own-text p { margin-top: 20px; color: var(--ink-2); }
-.tags { display: grid; gap: 14px; }
-.tags div { display: grid; grid-template-columns: 11.5rem minmax(0, 1fr); gap: 20px; align-items: center; background: #fff; border-left: 14px solid var(--c); padding: 16px 24px 16px 22px; }
-.tags dt { font: 800 2.6rem/1 var(--display); }
-.tags dd { color: var(--ink-2); line-height: 1.4; }
+.rules { display: grid; gap: 52px; }
+.rule { position: relative; }
+.rule dd { padding: 0 14px 14px; font-size: 1.12rem; line-height: 1.4; }
+.rule dt { position: absolute; left: 14px; bottom: -17px; z-index: 1; background: var(--c); color: var(--t, #fff); font: 800 2.1rem/1 var(--display); letter-spacing: .008em; padding: 8px 16px 11px; border-radius: 2px; }
+.own { --wall-2: #dfe5f7; }
 
 /* заявка */
 .card-section { padding-bottom: clamp(80px, 10vw, 136px); display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 48px 72px; align-items: center; }
@@ -102,8 +105,10 @@ form label { display: block; font-weight: 600; margin-bottom: 10px; }
 /* запуск */
 .start { background: var(--cobalt); color: #fff; padding-block: clamp(80px, 10vw, 128px); }
 .start :focus-visible { outline-color: var(--mustard); }
-.start-lead { margin-top: 16px; font-size: 1.15rem; }
-.start ol { counter-reset: s; margin-top: 56px; display: grid; gap: 44px; }
+.start .wrap { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 56px 72px; align-items: start; }
+.start-head { position: sticky; top: 48px; }
+.start-lead { margin-top: 20px; font-size: 1.15rem; color: #e3e9ff; }
+.start ol { counter-reset: s; display: grid; gap: 48px; }
 .start li { counter-increment: s; display: grid; grid-template-columns: 92px minmax(0, 1fr); }
 .start li > * { grid-column: 2; }
 .start li::before { content: counter(s); grid-row: 1 / span 5; font: 850 5.6rem/.74 var(--display); color: var(--mustard); }
@@ -127,15 +132,16 @@ details p { margin-top: 14px; color: #e3e9ff; }
 .inside dd, .inside p { color: var(--ink-2); }
 .inside p + p { margin-top: 14px; }
 
-footer { background: var(--wall); padding-top: 96px; --wall-2: #b1c1f4; }
-footer .brand { position: relative; }
-footer .wrap { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding-block: 36px; }
-footer .wrap a { padding-block: 10px; }
+footer { background: var(--wall); padding-top: 64px; }
+.sign { font: 850 clamp(6rem, 13vw, 11rem)/1 var(--display); margin-bottom: -.2em; }
+footer nav { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding-block: 36px; }
+footer nav a { padding-block: 10px; }
 
 @media (max-width: 860px) {
   :root { --gutter: 40px; }
   body { font-size: 16px; }
-  .pitch, .own, .card-section, .inside { grid-template-columns: minmax(0, 1fr); }
+  .pitch, .own, .card-section, .inside, .start .wrap { grid-template-columns: minmax(0, 1fr); }
+  .start-head { position: static; }
   .pitch { padding-block: 44px 52px; }
   .rack { grid-template-columns: minmax(0, 1fr); gap: 36px; }
   .bay-note { position: static; padding: 0 14px 12px; max-width: none; order: -1; }
@@ -154,7 +160,6 @@ footer .wrap a { padding-block: 10px; }
   .bay ul { padding-inline: 8px; }
   .box:nth-child(n + 3) { display: none; }
   .box, .box:nth-child(3n + 2) { flex: 1 1 0; }
-  .tags div { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .start li { grid-template-columns: 50px minmax(0, 1fr); }
   .start li::before { font-size: 3.6rem; }
   .code { grid-column: 1 / -1; flex-direction: column; padding: 10px 14px 14px; gap: 6px; }
