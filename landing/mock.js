@@ -1,4 +1,5 @@
 // только для просмотра: сервер в памяти, выдуманные клиенты
+(()=>{
 const now=Date.now(), iso=(m)=>new Date(now-m*60000).toISOString();
 const cats=[{id:1,name:'Важное',description:'Срочно: всё встало, клиент теряет деньги или очень недоволен',color:'red'},{id:2,name:'Сервер',description:'Сайт или сервис не открывается, упал сервер, ошибки при работе',color:'blue'},{id:3,name:'Интернет',description:'Плохая связь: медленно, обрывы, не работает Wi-Fi или сеть',color:'teal'},{id:4,name:'Вопросы',description:'Цены, услуги, сроки, как что-то сделать. Ничего не сломано',color:'amber'}];
 const P=[['Айдар','Сейтов','primer_aidar','501001'],['Марина','','primer_marina','501002'],['Олег','Ким',null,'501003'],['Дана','Әлиева','primer_dana','501004'],['Тимур','Ахметов','primer_timur','501005']];
@@ -16,3 +17,4 @@ window.fetch=async(path,o={})=>{ if(!String(path).startsWith('/api/'))return rea
  if((m=/categories\/(\d+)/.exec(u.pathname))){const i=cats.findIndex(x=>x.id==m[1]);if(o.method==='DELETE'){reqs.forEach(r=>{if(r.category_id==m[1])r.category_id=null});cats.splice(i,1);}else Object.assign(cats[i],b);return J({});}
  if(u.pathname==='/api/categories'){if(cats.some(c=>c.name.toLowerCase()===b.name.toLowerCase()))return J({error:'Категория с таким названием уже есть'},409);cats.push({id:++last,...b});return J({},201);}
  return J({},404);};
+})();
