@@ -28,6 +28,7 @@ const shelf = async (text) => {
 const run = Date.now().toString(36);
 const t = (s) => `${s} [${run}]`;
 
+await until('CRM отвечает', () => fetch(CRM).then((r) => r.ok, () => false));
 assert.equal((await crm('/api/board')).status, 401);
 assert.equal((await crm('/api/login', 'POST', { login: 'admin', password: 'нет' })).status, 401);
 assert.equal((await crm('/api/login', 'POST', { login: 'admin', password: 'polka-test-pass' })).status, 200);
